@@ -19,7 +19,9 @@ pageslens reads a site downloaded with the Power Platform CLI (the `.powerpages-
 
 It needs no Dataverse connection and no agent: the same folder gives the same output every run. To use it from a coding agent, see [Using pageslens with an agent](#using-pageslens-with-an-agent).
 
-> **Status: early.** pageslens has been verified on **enhanced data model** sites, both a **code site** (`pac pages download-code-site`) and a **classic site** (`pac pages download`), and on unpacked solutions of both. `pac pages download` writes the same layout with `--modelVersion 1` and `2`, and a standard data model site should download in it too, but neither has been checked against a real site yet.
+pageslens follows semantic versioning: a minor release doesn't break your CI job or scripts. [Versioning](docs/versioning.md) lists what stays the same.
+
+> **Verified on:** **enhanced data model** sites, both a **code site** (`pac pages download-code-site`) and a **classic site** (`pac pages download`), and unpacked solutions of both. `pac pages download` writes the same layout with `--modelVersion 1` and `2`, and a standard data model site should download in it too, but neither has been checked against a real site yet.
 
 ## Quick start
 

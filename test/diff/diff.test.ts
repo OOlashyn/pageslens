@@ -460,18 +460,15 @@ describe('cli diff', () => {
     expect(JSON.parse((await cli('diff', ...pair, '--format', 'json')).out).version).toBe(1);
   });
 
-  it('reads the site folder at two refs from --site, or from the deprecated third argument', async () => {
+  it('reads the site folder at two refs from --site', async () => {
     const site = await cli('diff', 'HEAD', 'HEAD', '--site', 'test/fixtures/broken');
     expect(site).toMatchObject({ code: ExitCode.Ok, err: '' });
     expect(site.out).toMatch(
       /^No access changes in test\/fixtures\/broken\/\.powerpages-site, HEAD/,
     );
     const old = await cli('diff', 'HEAD', 'HEAD', 'test/fixtures/broken');
-    expect(old.code).toBe(ExitCode.Ok);
-    expect(old.out).toBe(site.out);
-    expect(old.err).toBe(
-      'warning: the site folder as a third argument is deprecated; use --site test/fixtures/broken\n',
-    );
+    expect(old.code).toBe(ExitCode.Usage);
+    expect(old.err).toMatch(/too many arguments/);
   });
 
   it('exits 2 for arguments it cannot use', async () => {
@@ -482,8 +479,6 @@ describe('cli diff', () => {
     );
     const path = await cli('diff', 'test/fixtures/broken', 'test/fixtures/broken', '--site', 'x');
     expect(path.err).toBe('error: --site can only be given with two git refs\n');
-    const twice = await cli('diff', 'HEAD', 'HEAD', 'x', '--site', 'x');
-    expect(twice.err).toBe('error: give the site folder once, with --site\n');
     const mergeBase = await cli(
       'diff',
       '--merge-base',

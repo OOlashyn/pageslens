@@ -23,7 +23,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/OOlashyn/pageslens' }],
       editLink: { baseUrl: 'https://github.com/OOlashyn/pageslens/edit/main/site/' },
       sidebar: [
-        { label: 'Start', items: [{ label: 'Introduction', link: '/' }, 'getting-started'] },
+        { label: 'Start', items: [{ label: 'Introduction', link: '/' }, 'getting-started', 'versioning'] },
         {
           label: 'Commands',
           items: ['commands/lint', 'commands/test', 'commands/diff', 'commands/align', 'commands/docs'],

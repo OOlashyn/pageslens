@@ -11,7 +11,8 @@ Where pageslens stands and what comes next. Keep this file short and current: up
 
 ## Next
 
-1. **Verification in a Dataverse environment**, whenever one is at hand: the open questions below. Question 1 decides an error-level rule, and question 3 the README's status note.
+1. **1.0.0**: the release notes are in [releases/1.0.0.md](releases/1.0.0.md). The deprecated third argument of `diff` is removed, and [docs/versioning.md](../docs/versioning.md) says what 1.x keeps stable. The maintainer releases it.
+2. **Verification in a Dataverse environment**, whenever one is at hand: the open questions below. Question 1 decides an error-level rule, and question 3 the README's status note.
 
 ## Verification still owed
 
