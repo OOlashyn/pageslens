@@ -26,6 +26,8 @@ const stage = async (name: string) =>
   applySettings(site, await readSettingsFile(`${FIXTURE}/${name}.json`, process.cwd()));
 const prod = await stage('prod');
 const test = await stage('test');
+// Loaded here, not in a test: reading its 523 files can take over 5 s while the suite runs
+const solution = await loadSiteFolder('test/fixtures/solution-registration');
 
 const setting = (s: Site, name: string) => s.siteSettings.find((x) => x.name === name)!;
 const noConfig = { rules: {}, ignore: [], align: { checks: {}, ignore: [] } };
@@ -121,7 +123,6 @@ describe('applying the file', () => {
   });
 
   it("gives a solution the file's value over its own, and keeps its own without one", async () => {
-    const solution = await loadSiteFolder('test/fixtures/solution-registration');
     const cards = (s: Site) => setting(s, 'ASP/Pagination/CardsPerPage');
     const unedited = await readSettingsFile(
       'test/fixtures/deployment-settings/solution-registration.json',
