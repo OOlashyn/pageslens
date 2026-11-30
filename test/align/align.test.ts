@@ -23,9 +23,23 @@ const side = (site: Site) => ({
   site: { id: site.website.id, name: site.website.name },
 });
 
+// The real pairs are loaded once, here, not in a test: reading Registration and its solution
+// (about 1,000 files) can take over 5 s while the suite runs. alignSites doesn't change them.
+const real = new Map(
+  await Promise.all(
+    [
+      'test/fixtures/registration',
+      'test/fixtures/solution-registration',
+      'test/fixtures/ecoflux',
+      'test/fixtures/solution-ecoflux',
+    ].map(async (path) => [path, await loadSiteFolder(path)] as const),
+  ),
+);
+const load = async (path: string) => real.get(path) ?? loadSiteFolder(path);
+
 async function align(site: string, solution: string, config?: AlignConfig): Promise<AlignResult> {
-  const download = await loadSiteFolder(site);
-  const unpacked = await loadSiteFolder(solution);
+  const download = await load(site);
+  const unpacked = await load(solution);
   return alignSites(download, unpacked, { site: side(download), solution: side(unpacked) }, config);
 }
 
@@ -36,8 +50,7 @@ const summary = (findings: AlignFinding[]) =>
   findings.map((f) => `${f.severity} ${f.check} ${f.kind} ${f.name}`);
 
 describe('align: the real pairs', () => {
-  // Reads two copies of a 477-record site: about 1 s alone, over 5 s on a busy machine
-  it('finds nothing between Registration and its solution', { timeout: 15_000 }, async () => {
+  it('finds nothing between Registration and its solution', async () => {
     const result = await align('test/fixtures/registration', 'test/fixtures/solution-registration');
     expect(result.findings).toEqual([]);
     expect(result.matched).toBe(477);
@@ -139,8 +152,8 @@ describe('align: hand-written pairs', () => {
   });
 
   it("warns on the real pair's create-settings file, which has no values", async () => {
-    const download = await loadSiteFolder('test/fixtures/registration');
-    const unpacked = await loadSiteFolder('test/fixtures/solution-registration');
+    const download = await load('test/fixtures/registration');
+    const unpacked = await load('test/fixtures/solution-registration');
     const settings = await readSettingsFile(
       'test/fixtures/deployment-settings/solution-registration.json',
       process.cwd(),
@@ -155,7 +168,7 @@ describe('align: hand-written pairs', () => {
     expect(summary(result.findings)).toEqual([
       'warning variable-not-in-settings sitesetting ASP/Pagination/CardsPerPage',
     ]);
-  }, 15_000);
+  });
 
   it('stops at different sites', async () => {
     const result = await pair('mismatch');
