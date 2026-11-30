@@ -27,7 +27,7 @@ Base comes first, like `git diff A B`: sentences read "head compared with base" 
 | A ref and a folder | `pageslens diff origin/main site`                 | the committed site at `origin/main` with the working tree, so uncommitted edits show                                                               |
 
 - An existing folder is a folder; anything else must name a commit. An argument that is both (a folder called `main` next to a branch called `main`) is an error: write `./main` for the folder or `refs/heads/main` for the ref.
-- `--site` is only for two refs: with a folder, the folder is the site. The site folder as a third argument (`diff origin/main HEAD site`) still works, with a warning, and will be removed in a later release.
+- `--site` is only for two refs: with a folder, the folder is the site.
 - Commits are read with git, without a checkout or worktree, exactly as committed.
 - `--merge-base` compares head with the merge base of the two refs, the way a pull request's diff does, so commits added to the target branch since the branch was made don't show up reversed. It needs two refs. In CI, fetch enough history for the merge base (`fetch-depth: 0`).
 - A side where the site folder doesn't exist (the change adds the site, or removes it) is read as an empty site, with a note. A side that exists but can't be read is an error, as for `lint`.

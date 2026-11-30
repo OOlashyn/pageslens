@@ -11,7 +11,8 @@ Where pageslens stands and what comes next. Keep this file short and current: up
 
 ## Next
 
-1. **Verification in a Dataverse environment**, whenever one is at hand: the open questions below. Question 1 decides an error-level rule, and question 3 the README's status note.
+1. **1.0.0**: the release notes are in [releases/1.0.0.md](releases/1.0.0.md). The deprecated third argument of `diff` is removed, and [docs/versioning.md](../docs/versioning.md) says what 1.x keeps stable. The maintainer releases it.
+2. **Verification in a Dataverse environment**, whenever one is at hand: the open questions below. Question 1 decides an error-level rule, and question 3 the README's status note.
 
 ## Verification still owed
 
@@ -24,7 +25,7 @@ Where pageslens stands and what comes next. Keep this file short and current: up
 
 ## Open questions (need a Dataverse environment)
 
-1. Does an Account-scope permission without `accountrelationship` (as in EcoFlux) grant anything at runtime? Decides whether `scope-relationship-missing` stays an error.
+1. Does an Account-scope permission without `accountrelationship` (as in EcoFlux) grant anything at runtime? Decides whether `scope-relationship-missing` stays an error. Checked on 2026-11-29, with `pac` 2.14.1: the finding is in the data, not the download. Dataverse's `mspp_entitypermission` view shows `accountrelationship` empty on EcoFlux's four permissions. A permission with the relationship set downloads with `accountrelationship:` from `download-code-site` (and `adx_accountrelationship:` from `download`), and the rule doesn't fire on it. Still open: the runtime grant, which needs a sign-in as a contact with the role.
 2. A child permission with a web role its parent lacks: does that role get access at runtime? Decides a `parent-roles-not-subset` rule.
 3. Does a standard data model site download in the same layout as an enhanced one, as the README expects?
 4. What does the import do with an empty `Value` in a deployment settings file, or a variable the file doesn't list: keep the target's value, use the default, or fail? `--settings` keeps today's behaviour until it's known (spec [0010](0010-deployment-settings.md), decision 2).

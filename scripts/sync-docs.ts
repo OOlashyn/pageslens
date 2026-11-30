@@ -36,6 +36,7 @@ const DOCS: Record<string, { slug: string; label?: string }> = {
   'docs/alm.md': { slug: 'guides/alm', label: 'ALM workflow' },
   'docs/azure-devops.md': { slug: 'guides/azure-devops' },
   'docs/agents.md': { slug: 'guides/agents', label: 'With an agent' },
+  'docs/versioning.md': { slug: 'versioning' },
 };
 
 export interface Page {

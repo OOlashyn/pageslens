@@ -206,7 +206,6 @@ export function buildProgram(io: Io, setExitCode: (code: number) => void): Comma
     .usage('[options] <base> <head>')
     .argument('<base>', 'folder or git ref to compare from')
     .argument('<head>', 'folder or git ref to compare with base')
-    .argument('[path]', 'deprecated: use --site')
     .option(
       '--site <path>',
       'with two refs: the site folder, relative to the current folder (default: .)',
@@ -227,18 +226,11 @@ export function buildProgram(io: Io, setExitCode: (code: number) => void): Comma
         'exit 1 when anything is wider, or when anything changed',
       ).choices(['wider', 'any']),
     )
-    .action(async (base: string, head: string, path: string | undefined, options: DiffOptions) => {
-      if (path !== undefined && options.site !== undefined) {
-        throw new DiffInputError('give the site folder once, with --site');
-      }
-      if (path !== undefined) {
-        io.err(`warning: the site folder as a third argument is deprecated; use --site ${path}\n`);
-      }
-      const site = options.site ?? path;
+    .action(async (base: string, head: string, options: DiffOptions) => {
       const sides = await loadSides({
         base,
         head,
-        ...(site !== undefined && { path: site }),
+        ...(options.site !== undefined && { path: options.site }),
         mergeBase: options.mergeBase ?? false,
         ...(options.settings !== undefined && { settings: options.settings }),
         cwd: process.cwd(),
