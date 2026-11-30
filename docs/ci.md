@@ -70,8 +70,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npx pageslens@0 lint site
-      - run: npx pageslens@0 test site
+      - run: npx pageslens@1 lint site
+      - run: npx pageslens@1 test site
 ```
 
 To see findings and failed policy statements as annotations on the pull request and in the repository's **Security** tab, write SARIF and upload it with GitHub's `upload-sarif` action (code scanning needs to be available for the repository):
@@ -92,8 +92,8 @@ jobs:
         with:
           node-version: 24
       - run: mkdir -p sarif
-      - run: npx pageslens@0 lint site --format sarif > sarif/lint.sarif
-      - run: npx pageslens@0 test site --format sarif > sarif/test.sarif
+      - run: npx pageslens@1 lint site --format sarif > sarif/lint.sarif
+      - run: npx pageslens@1 test site --format sarif > sarif/test.sarif
         if: ${{ !cancelled() }}
       - uses: github/codeql-action/upload-sarif@v4
         if: ${{ !cancelled() }}
@@ -119,7 +119,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npx pageslens@0 diff --merge-base --format markdown "origin/$BASE" HEAD --site site >> "$GITHUB_STEP_SUMMARY"
+      - run: npx pageslens@1 diff --merge-base --format markdown "origin/$BASE" HEAD --site site >> "$GITHUB_STEP_SUMMARY"
         env:
           BASE: ${{ github.base_ref }}
 ```

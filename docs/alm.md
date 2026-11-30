@@ -69,10 +69,10 @@ Without the action, the same checks as script steps:
 - uses: actions/setup-node@v4
   with:
     node-version: 24
-- run: npx pageslens@0 lint . --settings deployment-settings/prod.json
-- run: npx pageslens@0 test . --settings deployment-settings/prod.json
-- run: npx pageslens@0 align . solutions/Portal --settings deployment-settings/prod.json
-- run: npx pageslens@0 diff --merge-base "origin/$BASE" HEAD --settings deployment-settings/prod.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+- run: npx pageslens@1 lint . --settings deployment-settings/prod.json
+- run: npx pageslens@1 test . --settings deployment-settings/prod.json
+- run: npx pageslens@1 align . solutions/Portal --settings deployment-settings/prod.json
+- run: npx pageslens@1 diff --merge-base "origin/$BASE" HEAD --settings deployment-settings/prod.json --format markdown >> "$GITHUB_STEP_SUMMARY"
   if: ${{ github.event_name == 'pull_request' }}
   env:
     BASE: ${{ github.base_ref }}
@@ -89,7 +89,7 @@ The paper's nightly job runs `pac solution sync` against Dev and fails when `git
     node-version: 24
 - name: Access changes made in Dev
   if: ${{ !cancelled() }}
-  run: npx pageslens@0 diff HEAD solutions/Portal --format markdown >> "$GITHUB_STEP_SUMMARY"
+  run: npx pageslens@1 diff HEAD solutions/Portal --format markdown >> "$GITHUB_STEP_SUMMARY"
 # ... the paper's step that fails on git diff and uploads the patch
 ```
 
@@ -117,7 +117,7 @@ steps:
     run: |
       PREVIOUS=$(git describe --tags --abbrev=0 "$TAG^")
       gh release view "$TAG" --json body --jq .body > notes.md
-      npx pageslens@0 diff "$PREVIOUS" "$TAG" --site solutions/Portal \
+      npx pageslens@1 diff "$PREVIOUS" "$TAG" --site solutions/Portal \
         --settings deployment-settings/prod.json --format markdown >> notes.md
       gh release edit "$TAG" --notes-file notes.md
 ```
