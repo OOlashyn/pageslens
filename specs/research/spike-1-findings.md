@@ -33,7 +33,7 @@ Run 2026-10-22, read-only, on the EcoFlux project's `site/ecoflux/.powerpages-si
 
 ## Findings in EcoFlux worth a rule
 
-- All 4 Account-scope permissions have no `accountrelationship`. Microsoft's script refuses to create that. New rule candidate `scope-relationship-missing`. To confirm in an environment whether such a grant works.
+- All 4 Account-scope permissions have no `accountrelationship`. Microsoft's script refuses to create that. New rule candidate `scope-relationship-missing`. To confirm in an environment whether such a grant works. (2026-11-29: Dataverse has no relationship on these four either, so the download leaves nothing out. The runtime grant is in the roadmap's open questions.)
 - `Webapi/error/innererror = true`: detailed errors exposed to callers. Rule candidate for later (`webapi-inner-errors`).
 - `Authentication/Registration/OpenRegistrationEnabled = true`: relevant to the `open-registration` policy check in M2.
 
