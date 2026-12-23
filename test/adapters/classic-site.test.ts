@@ -172,6 +172,23 @@ describe('loadSiteFolder: classic layout details', () => {
     ]);
   });
 
+  it('skips deployment-profiles, whatever the files hold', async () => {
+    const path = await site({
+      'website.yml': website,
+      'deployment-profiles/test.deployment.yml':
+        'adx_sitesetting:\n' +
+        '  - adx_sitesettingid: 4ad86900-b5d7-43ac-1234-482529724970\n' +
+        '    adx_name: Webapi/contact/enabled\n' +
+        '    adx_value: ${OS.ContactApi}\n',
+      'deployment-profiles/broken.deployment.yml': 'adx_sitesetting: [\n',
+      'deployment-profiles/prod.deployment.yaml': 'adx_sitesetting:\n',
+    });
+    const loaded = await loadSiteFolder(path);
+    expect(loaded.records.map((r) => r.kind)).toEqual(['website']);
+    expect(loaded.siteSettings).toEqual([]);
+    expect(loaded.unrecognizedFiles).toEqual([]);
+  });
+
   it('reports an item that is not a mapping with its position', async () => {
     const path = await site({
       'website.yml': website,

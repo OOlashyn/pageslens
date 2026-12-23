@@ -69,6 +69,8 @@ pageslens tells the two download layouts apart by the keys in `website.yml`.
 
 Records that are inactive in Dataverse (`statecode: 1` in the download) are left out everywhere, as Power Pages ignores them: an inactive table permission grants nothing, and an inactive role or setting counts for nothing. `docs` says how many were left out.
 
+A classic site's `deployment-profiles/` folder, which `pac pages upload --deploymentProfile` reads, isn't part of the site: pageslens skips it and checks the values in the download, not a stage's.
+
 pageslens has been verified on **enhanced data model** sites, both a **code site** (`pac pages download-code-site`) and a **classic site** (`pac pages download`), and on unpacked solutions of both. `pac pages download` writes the same layout with `--modelVersion 1` and `2`, and a standard data model site should download in it too, but neither has been checked against a real site yet.
 
 ## Solutions
