@@ -25,7 +25,7 @@ parameters:
     default: false
 
 variables:
-  pageslensVersion: 1.0.0 # an exact version, so every run checks the same way
+  pageslensVersion: 1.0.1 # an exact version, so every run checks the same way
   settings: deployment-settings/prod.json
 
 pool:
