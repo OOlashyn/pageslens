@@ -19,7 +19,7 @@ import {
   type SourceRef,
   type TypedRecords,
 } from '../model/schema.js';
-import type { FileSource } from './files.js';
+import { readAhead, type FileSource } from './files.js';
 
 // What both download layouts share: `<base>.<kind>.yml` record files with side files next to
 // them, every problem collected instead of stopping at the first, and the typed model built
@@ -120,6 +120,16 @@ export function listRecords(
   });
 }
 
+/** One folder's record files and their side files: all `readRecordFiles` reads, and no web files. */
+function recordTexts(folderFiles: string[]): string[] {
+  const records = folderFiles.filter(
+    (f) => f === WEBSITE_FILE || RECORD_FILE.test(posix.basename(f)),
+  );
+  // `tables/Home.webpage.yml` has side files `tables/Home.webpage.*`
+  const prefixes = records.map((file) => file.slice(0, -'yml'.length));
+  return folderFiles.filter((f) => prefixes.some((prefix) => f.startsWith(prefix)));
+}
+
 /**
  * Reads every `<base>.<kind>.yml` file (and `website.yml` at the root) with the side files next
  * to it. Files it reads, records or not, are added to `claimed`.
@@ -133,6 +143,7 @@ export async function readRecordFiles(
 ): Promise<SiteRecord[]> {
   const records: SiteRecord[] = [];
   const filesByFolder = Map.groupBy(files, (file) => posix.dirname(file));
+  const ready = await readAhead(source, [...filesByFolder.values()].flatMap(recordTexts));
 
   for (const [folder, folderFiles] of filesByFolder) {
     for (const file of folderFiles) {
@@ -142,7 +153,7 @@ export async function readRecordFiles(
       if (!isWebsite && !match?.groups) continue;
 
       const kind = isWebsite ? WEBSITE_KIND : match!.groups!.kind!;
-      const fields = await readYaml(source, file, problems);
+      const fields = await readYaml(ready, file, problems);
       claimed.add(file);
       if (fields === undefined) continue;
       if (!isMapping(fields)) {
@@ -163,7 +174,7 @@ export async function readRecordFiles(
           const sideName = posix.basename(side);
           if (side === file || !sideName.startsWith(prefix) || sideName.endsWith('.yml')) continue;
           const field = sideName.slice(prefix.length).replace(/\.[^.]+$/, '');
-          record.text[field] = normalizeNewlines(await source.read(side));
+          record.text[field] = normalizeNewlines(await ready.read(side));
           claimed.add(side);
         }
       }

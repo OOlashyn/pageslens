@@ -1,10 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { z } from 'zod';
-import { NO_VALUE } from '../adapters/solution.js';
 import { PageslensError } from '../errors.js';
 import { toPosixPath } from './normalize.js';
-import type { Site, SiteSetting } from './schema.js';
+import { NO_VALUE, type Site, type SiteSetting } from './schema.js';
 
 // A deployment settings file gives one stage the values of its environment variables, as
 // `pac solution create-settings` writes it and `pac solution import --settings-file` reads it

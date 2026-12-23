@@ -1,4 +1,4 @@
-import type { Severity } from '../lint/types.js';
+import type { Severity } from '../findings/severity.js';
 import type { Site, SiteFormat, SiteLayout } from '../model/schema.js';
 
 /** The closed list of checks; the JSON output's `check` and the config's keys. Order is output order. */

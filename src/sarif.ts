@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
-import type { Severity } from './lint/types.js';
+import type { Severity } from './findings/severity.js';
 
 // SARIF 2.1.0 as GitHub code scanning reads it: every rule has short and full descriptions
 // and help text, every result a location with a start line. File URIs are relative to the

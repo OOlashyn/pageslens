@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { ExitCode, run } from '../src/cli.js';
 import { RULES } from '../src/lint/rules/index.js';
@@ -13,6 +13,33 @@ describe('cli', () => {
 
   it('returns the usage exit code for an unknown command', async () => {
     expect((await cli('nope')).code).toBe(ExitCode.Usage);
+  });
+});
+
+describe('cli working folder', () => {
+  it('takes relative paths from the given folder, and shows paths relative to it', async () => {
+    const inFixtures = async (...argv: string[]) => {
+      let out = '';
+      const io = { out: (text: string) => (out += text), err: (text: string) => (out += text) };
+      return { code: await run(argv, io, resolve('test/fixtures')), out };
+    };
+    const linted = await inFixtures('lint', 'ecoflux');
+    expect(linted.code).toBe(ExitCode.Findings);
+    expect(linted.out).toMatch(/^EcoFlux \(ecoflux\/\.powerpages-site\)\n/);
+
+    const tested = await inFixtures('test', 'ecoflux', '--policy', 'policies/ecoflux.policy.yaml');
+    expect(tested.code).toBe(ExitCode.Ok);
+    expect(tested.out).toContain('policy policies/ecoflux.policy.yaml');
+
+    const diffed = await inFixtures('diff', 'ecoflux', 'ecoflux');
+    expect(diffed.out).toContain('No access changes in ecoflux/.powerpages-site');
+
+    const aligned = await inFixtures('align', 'ecoflux', 'solution-ecoflux');
+    expect(aligned.code, aligned.out).toBe(ExitCode.Ok);
+
+    const out = join(await tempDir(), 'docs');
+    const shown = relative(resolve('test/fixtures'), out).replaceAll('\\', '/');
+    expect((await inFixtures('docs', 'ecoflux', '--out', out)).out).toContain(`to ${shown}:`);
   });
 });
 

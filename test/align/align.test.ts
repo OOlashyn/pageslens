@@ -8,7 +8,7 @@ import { formatMarkdown, MARKDOWN_MAX_LENGTH } from '../../src/align/format/mark
 import { normalizeValue } from '../../src/align/normalize.js';
 import { CHECKS, type AlignFinding, type AlignResult } from '../../src/align/types.js';
 import { ExitCode } from '../../src/cli.js';
-import type { AlignConfig } from '../../src/lint/config.js';
+import type { AlignConfig } from '../../src/config/config.js';
 import { readSettingsFile } from '../../src/model/deployment-settings.js';
 import type { Site } from '../../src/model/schema.js';
 import { cli, tempDir } from '../helpers.js';
