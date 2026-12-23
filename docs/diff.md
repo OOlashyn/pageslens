@@ -6,6 +6,8 @@
 pageslens diff <base> <head> [--site <path>] [--merge-base] [--format text|markdown|json] [--fail-on wider|any] [--settings <file>]
 ```
 
+`pageslens diff --help` prints the options with typical calls.
+
 It compares effective access, not files. Both sides go through the same reading and access logic as `docs` and `test`, so a permission split in two with the same result, or a file that was renamed or moved, isn't an access change. The YAML diff is already in the pull request; `diff` shows what it means.
 
 | Exit code | Meaning                                                                                                                         |

@@ -47,6 +47,16 @@ npx pageslens docs path/to/site --out docs/site
 - [`docs`](docs.md) writes an access matrix, the Web API surface and a diagram as Markdown.
 - `explain <rule>` prints a lint rule's page: why it matters and how to fix it. `explain` alone lists the rules.
 
+## Help
+
+`pageslens --help` lists the commands. Add `--help` to a command to see its arguments and options:
+
+```bash
+npx pageslens diff --help
+```
+
+The help for `diff` and `align` shows typical calls, and each command's help ends with a link to its page here. After a mistake in the arguments, pageslens says what was wrong, suggests the closest command or option, and names the help to read.
+
 ## The site folder
 
 `path/to/site` is any of these:

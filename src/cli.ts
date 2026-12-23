@@ -8,6 +8,7 @@ import { formatMarkdown as formatAlignMarkdown } from './align/format/markdown.j
 import { formatSarif as formatAlignSarif } from './align/format/sarif.js';
 import { formatText as formatAlignText } from './align/format/text.js';
 import type { AlignSide } from './align/types.js';
+import { DOCS_SITE } from './docs-site.js';
 import { diffSites, summarize } from './diff/compare.js';
 import { formatJson as formatDiffJson } from './diff/format/json.js';
 import { formatMarkdown as formatDiffMarkdown } from './diff/format/markdown.js';
@@ -327,7 +328,48 @@ export function buildProgram(io: Io, setExitCode: (code: number) => void): Comma
       io.out(rule === undefined ? listRules() : await explainRule(rule));
     });
 
+  addHelpText(program);
   return program;
+}
+
+/** Each command's page on the docs site; `explain` prints its own. */
+const COMMAND_DOCS: Record<string, string> = {
+  lint: 'commands/lint/',
+  test: 'commands/test/',
+  diff: 'commands/diff/',
+  align: 'commands/align/',
+  docs: 'commands/docs/',
+};
+
+/** Typical calls, for the commands whose arguments need them. */
+const COMMAND_EXAMPLES: Record<string, string[]> = {
+  diff: [
+    'pageslens diff origin/main HEAD --merge-base --site path/to/site',
+    'pageslens diff origin/main path/to/site',
+    'pageslens diff downloads/before downloads/after',
+  ],
+  align: [
+    'pageslens align path/to/site path/to/solution',
+    'pageslens align path/to/site path/to/solution --settings deployment-settings/prod.json',
+  ],
+};
+
+/** Examples and a docs link after each command's help, and a pointer to --help after an error. */
+function addHelpText(program: Command): void {
+  program
+    .showHelpAfterError(`(run "pageslens --help" for usage)`)
+    .addHelpText('after', `\nDocs: ${DOCS_SITE}`);
+  for (const command of program.commands) {
+    const name = command.name();
+    command.showHelpAfterError(`(run "pageslens ${name} --help" for usage)`);
+    const examples = COMMAND_EXAMPLES[name];
+    const docs = COMMAND_DOCS[name];
+    const text = [
+      ...(examples ? ['', 'Examples:', ...examples.map((example) => `  ${example}`)] : []),
+      ...(docs ? ['', `Docs: ${DOCS_SITE}/${docs}`] : []),
+    ];
+    if (text.length > 0) command.addHelpText('after', text.join('\n'));
+  }
 }
 
 export async function run(argv: string[], io: Io = processIo): Promise<number> {
