@@ -60,6 +60,8 @@ npx pageslens docs path/to/site --out docs/site
 | [`pageslens docs`](docs/docs.md)   | Writes an access matrix, the Web API surface and a Mermaid diagram as Markdown               |
 | `pageslens explain [rule]`         | Prints a lint rule's page (why it matters, how to fix it), or lists the rules                |
 
+`pageslens --help` lists the commands. `pageslens <command> --help` (or `pageslens help <command>`) shows a command's arguments and options, with examples for `diff` and `align` and a link to its page in the docs.
+
 ## In CI
 
 The pageslens action runs `lint` and `test`, uploads the results to code scanning, and posts what a pull request does to access as one comment:

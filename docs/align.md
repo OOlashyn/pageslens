@@ -4,6 +4,8 @@
 pageslens align <site> <solution> [--format text|json|markdown|sarif] [--config <file>] [--settings <file>]
 ```
 
+`pageslens align --help` prints the options with typical calls.
+
 `align` answers one question: **do a site download and the unpacked solution describe the same site?** It's for teams that commit both: a `pac pages download` (or `download-code-site`) that reviewers can read, and the solution that gets packed and deployed.
 
 The main case is a component made in dev and never added to the solution. New site components aren't added to a solution automatically, so a web role, a table permission or a page works in dev, is in the download, and is missing in test and prod. `align` shows it in the pull request, before the import.

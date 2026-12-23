@@ -16,6 +16,58 @@ describe('cli', () => {
   });
 });
 
+describe('cli help', () => {
+  it('ends the top-level help with the docs site', async () => {
+    const result = await cli('--help');
+    expect(result.code).toBe(ExitCode.Ok);
+    expect(result.out).toMatch(/\nDocs: https:\/\/pageslens\.olashyn\.dev\n$/);
+  });
+
+  it('shows examples and the docs page for diff', async () => {
+    const result = await cli('diff', '--help');
+    expect(result.code).toBe(ExitCode.Ok);
+    expect(result.out).toContain(
+      '\nExamples:\n  pageslens diff origin/main HEAD --merge-base --site path/to/site\n',
+    );
+    expect(result.out).toMatch(/\nDocs: https:\/\/pageslens\.olashyn\.dev\/commands\/diff\/\n$/);
+  });
+
+  it('shows examples for align, and the same help through the help command', async () => {
+    const result = await cli('help', 'align');
+    expect(result.out).toContain('\nExamples:\n  pageslens align path/to/site path/to/solution\n');
+    expect(result.out).toBe((await cli('align', '--help')).out);
+  });
+
+  it('shows the docs page without examples for lint', async () => {
+    const result = await cli('lint', '--help');
+    expect(result.out).not.toContain('Examples:');
+    expect(result.out).toContain('Docs: https://pageslens.olashyn.dev/commands/lint/');
+  });
+
+  it("names the command's help after a usage error", async () => {
+    const result = await cli('diff', 'origin/main');
+    expect(result.code).toBe(ExitCode.Usage);
+    expect(result.err).toBe(
+      `error: missing required argument 'head'\n(run "pageslens diff --help" for usage)\n`,
+    );
+  });
+
+  it('suggests the closest option, then names the help', async () => {
+    const result = await cli('lint', '--formt', 'json');
+    expect(result.code).toBe(ExitCode.Usage);
+    expect(result.err).toBe(
+      `error: unknown option '--formt'\n(Did you mean --format?)\n(run "pageslens lint --help" for usage)\n`,
+    );
+  });
+
+  it('names the top-level help after an unknown command', async () => {
+    const result = await cli('lnt');
+    expect(result.err).toBe(
+      `error: unknown command 'lnt'\n(Did you mean lint?)\n(run "pageslens --help" for usage)\n`,
+    );
+  });
+});
+
 describe('cli docs', () => {
   it('creates the folder, writes the pages and says where', async () => {
     const out = join(await tempDir(), 'docs', 'site');
