@@ -1,4 +1,7 @@
 import { spawn } from 'node:child_process';
+import { realpath } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative } from 'node:path';
+import { toPosixPath } from '../model/normalize.js';
 
 // Refs come from pull requests, so git always gets an argument array (never a shell) and
 // `--end-of-options` before anything a user typed. No ref starts with `-`, so an argument that
@@ -69,6 +72,31 @@ export async function fullRefName(cwd: string, ref: string): Promise<string | un
 export async function repositoryRoot(cwd: string): Promise<string | undefined> {
   const result = await runGit(cwd, ['rev-parse', '--show-toplevel']).catch(() => undefined);
   return result?.code === 0 ? result.stdout.toString('utf8').trim() : undefined;
+}
+
+/**
+ * An absolute path as git names it: from the repository root `top`, `/`-separated, '' for the
+ * root itself. Undefined when it's outside the repository.
+ *
+ * git prints the root's real path, but `path` may go through a junction, a symlink or a Windows
+ * short name, and may exist only in a commit. So this looks for the root among the folders above
+ * `path`, which also keeps links inside the repository as they're written. A link straight to a
+ * folder in the repository never passes the root: then the nearest existing folder's real path
+ * decides.
+ */
+export async function pathInRepository(top: string, path: string): Promise<string | undefined> {
+  const realTop = await realpath(top).catch(() => top);
+  let nearest: string | undefined;
+  for (let folder = path; ; folder = dirname(folder)) {
+    const real = await realpath(folder).catch(() => undefined);
+    if (real !== undefined) {
+      if (relative(realTop, real) === '') return toPosixPath(relative(folder, path));
+      nearest ??= join(real, relative(folder, path));
+    }
+    if (dirname(folder) === folder) break;
+  }
+  const inside = toPosixPath(relative(realTop, nearest ?? path));
+  return inside.startsWith('..') || isAbsolute(inside) ? undefined : inside;
 }
 
 export async function mergeBase(cwd: string, a: string, b: string): Promise<string> {
