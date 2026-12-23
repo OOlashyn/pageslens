@@ -1,6 +1,6 @@
 {
   "name": "pageslens",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline lint, policy tests and docs for Power Pages site configuration in source control",
   "keywords": [
     "cli",
