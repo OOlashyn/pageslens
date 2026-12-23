@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { describe, expect, it } from 'vite-plus/test';
-import { ExitCode } from '../src/cli.js';
+import { describe, expect, it, vi } from 'vite-plus/test';
+import { ExitCode, run } from '../src/cli.js';
 import { RULES } from '../src/lint/rules/index.js';
 import pkg from '../package.json' with { type: 'json' };
 import { cli, tempDir } from './helpers.js';
@@ -13,6 +13,36 @@ describe('cli', () => {
 
   it('returns the usage exit code for an unknown command', async () => {
     expect((await cli('nope')).code).toBe(ExitCode.Usage);
+  });
+});
+
+describe('cli unexpected errors', () => {
+  const failing = async () => {
+    let err = '';
+    const io = {
+      out: () => {
+        throw new Error('boom');
+      },
+      err: (text: string) => (err += text),
+    };
+    return { code: await run(['explain'], io), err };
+  };
+
+  it('exits 2, never 1, and says how to get the stack trace', async () => {
+    vi.stubEnv('PAGESLENS_DEBUG', '');
+    expect(await failing()).toEqual({
+      code: ExitCode.Usage,
+      err: 'error: unexpected error: boom\n(set PAGESLENS_DEBUG=1 for the stack trace)\n',
+    });
+    vi.unstubAllEnvs();
+  });
+
+  it('prints the stack trace with PAGESLENS_DEBUG', async () => {
+    vi.stubEnv('PAGESLENS_DEBUG', '1');
+    const { code, err } = await failing();
+    expect(code).toBe(ExitCode.Usage);
+    expect(err).toMatch(/^error: unexpected error: Error: boom\n +at /);
+    vi.unstubAllEnvs();
   });
 });
 
@@ -75,6 +105,14 @@ describe('cli docs', () => {
     expect(result.code).toBe(ExitCode.Ok);
     expect(result.out).toMatch(/^Wrote 3 pages to .*: index\.md, access-matrix\.md, webapi\.md\n$/);
     expect(await readFile(join(out, 'index.md'), 'utf8')).toMatch(/^# EcoFlux\n/);
+  });
+
+  it('exits 2 when the pages can not be written', async () => {
+    const file = join(await tempDir(), 'docs');
+    await writeFile(file, '');
+    const result = await cli('docs', 'test/fixtures/ecoflux', '--out', file);
+    expect(result.code).toBe(ExitCode.Usage);
+    expect(result.err.startsWith(`error: can't write the docs to ${file}: EEXIST`)).toBe(true);
   });
 
   it('requires --out', async () => {

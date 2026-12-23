@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { isMap, isScalar, isSeq, LineCounter, parseDocument, type Node } from 'yaml';
+import { PageslensError } from '../errors.js';
 import { PRIVILEGES, type Privilege } from '../graph/access.js';
 import { SCOPES } from '../model/kinds.js';
 import { findUp } from '../util/fs.js';
@@ -21,10 +22,14 @@ import {
 export const POLICY_FILE = 'pageslens.policy.yaml';
 
 /** The policy can't be used: every problem found is listed, each with its file and line. */
-export class PolicyError extends Error {
+export class PolicyError extends PageslensError {
   constructor(readonly problems: string[]) {
     super(problems.join('\n'));
     this.name = 'PolicyError';
+  }
+
+  override report(): string {
+    return `error: the policy can't be used\n${this.problems.map((p) => `  ${p}\n`).join('')}`;
   }
 }
 

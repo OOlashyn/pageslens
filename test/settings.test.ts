@@ -185,5 +185,13 @@ describe('--settings on the command line', () => {
     expect((await cli('lint', FIXTURE, '--settings', 'none.json')).err).toBe(
       "error: there's no deployment settings file none.json\n",
     );
+    for (const args of [
+      ['lint', FIXTURE],
+      ['diff', FIXTURE, FIXTURE],
+    ]) {
+      const result = await cli(...args, '--settings', 'test');
+      expect(result.code, args[0]).toBe(ExitCode.Usage);
+      expect(result.err).toMatch(/^error: can't read the deployment settings file test: EISDIR/);
+    }
   });
 });

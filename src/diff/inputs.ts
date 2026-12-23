@@ -8,10 +8,12 @@ import {
   resolveSiteRoot,
   SiteLoadError,
 } from '../adapters/site-folder.js';
+import { PageslensError } from '../errors.js';
 import {
   applySettings,
   emptySettings,
   parseSettings,
+  unreadableSettings,
   type DeploymentSettings,
 } from '../model/deployment-settings.js';
 import type { Site } from '../model/schema.js';
@@ -34,7 +36,7 @@ import type { DiffSide } from './types.js';
 // disk for a folder, at the same path in the commit for a ref, and as empty where it's missing.
 
 /** The arguments can't be used: exit code 2, like a usage error. */
-export class DiffInputError extends Error {
+export class DiffInputError extends PageslensError {
   constructor(message: string) {
     super(message);
     this.name = 'DiffInputError';
@@ -192,7 +194,7 @@ async function settingsOnDisk(file: string, cwd: string): Promise<DeploymentSett
     text = await readFile(path, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw error;
+    throw unreadableSettings(displayPath(path, cwd), error);
   }
   return parseSettings(text, displayPath(path, cwd));
 }

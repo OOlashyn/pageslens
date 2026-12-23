@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { parse, YAMLParseError } from 'yaml';
 import { z } from 'zod';
 import { CHECKS } from '../align/types.js';
+import { PageslensError } from '../errors.js';
 import { toPosixPath } from '../model/normalize.js';
 import { findUp } from '../util/fs.js';
 import type { RuleSetting } from './types.js';
@@ -18,7 +19,7 @@ export interface LintConfig {
   align: AlignConfig;
 }
 
-export class ConfigError extends Error {
+export class ConfigError extends PageslensError {
   constructor(message: string) {
     super(message);
     this.name = 'ConfigError';

@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { PageslensError } from '../errors.js';
 import { buildAccessGraph } from '../graph/access.js';
 import { buildPageGraph, type PageGraph } from '../graph/pages.js';
 import { buildWebApiSurface } from '../graph/webapi.js';
@@ -16,6 +17,14 @@ export const DOC_FILES = {
   webApi: 'webapi.md',
   pages: 'pages.md',
 } as const;
+
+/** The pages can't be written, e.g. `--out` is a file: exit code 2, like a usage error. */
+export class DocsWriteError extends PageslensError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DocsWriteError';
+  }
+}
 
 /** Every docs page by file name. Same site in, same bytes out: no timestamps, fixed ordering. */
 export function renderSiteDocs(site: Site): Map<string, string> {
@@ -88,8 +97,12 @@ function inactiveLine(site: Site): string[] {
 
 /** Writes the pages into `outDir`, creating it. Other files in the folder are left alone. */
 export async function writeSiteDocs(site: Site, outDir: string): Promise<string[]> {
-  await mkdir(outDir, { recursive: true });
   const docs = renderSiteDocs(site);
-  for (const [file, content] of docs) await writeFile(join(outDir, file), content);
+  try {
+    await mkdir(outDir, { recursive: true });
+    for (const [file, content] of docs) await writeFile(join(outDir, file), content);
+  } catch (error) {
+    throw new DocsWriteError(`can't write the docs to ${outDir}: ${(error as Error).message}`);
+  }
   return [...docs.keys()];
 }

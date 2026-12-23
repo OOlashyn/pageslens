@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
+import { PageslensError } from '../errors.js';
 
 // Refs come from pull requests, so git always gets an argument array (never a shell) and
 // `--end-of-options` before anything a user typed. No ref starts with `-`, so an argument that
 // does is never passed to git at all.
 
 /** git failed to start, or exited with an error the caller didn't expect. */
-export class GitError extends Error {
+export class GitError extends PageslensError {
   constructor(message: string) {
     super(message);
     this.name = 'GitError';
@@ -129,6 +130,8 @@ export class BlobReader {
       for (const request of this.pending.splice(0)) request.reject(error);
     };
     this.child.on('error', (error) => fail(new GitError(`can't run git: ${error.message}`)));
+    // A request written after git stopped; without a listener it would end the process
+    this.child.stdin.on('error', (error) => fail(new GitError(`git cat-file: ${error.message}`)));
     this.child.on('close', () => fail(new GitError('git cat-file stopped')));
   }
 

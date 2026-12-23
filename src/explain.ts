@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { PageslensError } from './errors.js';
 import { RULES } from './lint/rules/index.js';
 import { compareText } from './model/normalize.js';
 import { closest } from './util/closest.js';
@@ -8,7 +9,7 @@ import { closest } from './util/closest.js';
 const RULES_FOLDER = new URL('../rules/', import.meta.url);
 
 /** `explain` was given a rule that doesn't exist: exit code 2, like a usage error. */
-export class UnknownRuleError extends Error {
+export class UnknownRuleError extends PageslensError {
   constructor(message: string) {
     super(message);
     this.name = 'UnknownRuleError';

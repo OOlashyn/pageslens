@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import { parse, YAMLParseError } from 'yaml';
 import type { z } from 'zod';
+import { PageslensError } from '../errors.js';
 import { WEBSITE_KIND } from '../model/kinds.js';
 import { compareText as compare, normalizeNewlines } from '../model/normalize.js';
 import {
@@ -40,13 +41,18 @@ export interface Problem {
 }
 
 /** The folder can't be read as a site. Every problem found is listed, not only the first. */
-export class SiteLoadError extends Error {
+export class SiteLoadError extends PageslensError {
   constructor(
     message: string,
     readonly problems: Problem[] = [],
   ) {
     super(message);
     this.name = 'SiteLoadError';
+  }
+
+  override report(): string {
+    const problems = this.problems.map((p) => `  ${p.file ? `${p.file}: ` : ''}${p.message}\n`);
+    return `${super.report()}${problems.join('')}`;
   }
 }
 

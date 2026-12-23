@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
@@ -45,7 +45,8 @@ function commit(name: string) {
 }
 
 beforeAll(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'pageslens-git-'));
+  // git prints real paths; the temporary folder is a link on macOS and a short name on Windows CI
+  repo = await realpath(await mkdtemp(join(tmpdir(), 'pageslens-git-')));
   git('init', '-q', '-b', 'main');
   git('config', 'core.autocrlf', 'false');
   await writeFile(join(repo, 'README.md'), 'test\n');

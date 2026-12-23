@@ -1,7 +1,7 @@
 import { relative, resolve } from 'node:path';
 import { Command, CommanderError, Option } from 'commander';
 import pkg from '../package.json' with { type: 'json' };
-import { loadSiteFolder, SiteLoadError } from './adapters/site-folder.js';
+import { loadSiteFolder } from './adapters/site-folder.js';
 import { alignSites } from './align/compare.js';
 import { formatJson as formatAlignJson } from './align/format/json.js';
 import { formatMarkdown as formatAlignMarkdown } from './align/format/markdown.js';
@@ -13,26 +13,26 @@ import { diffSites, summarize } from './diff/compare.js';
 import { formatJson as formatDiffJson } from './diff/format/json.js';
 import { formatMarkdown as formatDiffMarkdown } from './diff/format/markdown.js';
 import { formatText as formatDiffText } from './diff/format/text.js';
-import { DiffInputError, loadSides } from './diff/inputs.js';
+import { loadSides } from './diff/inputs.js';
 import type { DiffResult } from './diff/types.js';
 import { writeSiteDocs } from './docs/write.js';
-import { explainRule, listRules, UnknownRuleError } from './explain.js';
-import { ConfigError, loadConfig } from './lint/config.js';
+import { PageslensError } from './errors.js';
+import { explainRule, listRules } from './explain.js';
+import { loadConfig } from './lint/config.js';
 import { lint } from './lint/engine.js';
 import { formatJson } from './lint/format/json.js';
 import { formatSarif } from './lint/format/sarif.js';
 import { formatText } from './lint/format/text.js';
 import { RULES } from './lint/rules/index.js';
-import { applySettings, readSettingsFile, SettingsFileError } from './model/deployment-settings.js';
+import { applySettings, readSettingsFile } from './model/deployment-settings.js';
 import { toPosixPath } from './model/normalize.js';
 import type { Site } from './model/schema.js';
 import { evaluatePolicy } from './policy/evaluate.js';
 import { formatJson as formatTestJson } from './policy/format/json.js';
 import { formatSarif as formatTestSarif } from './policy/format/sarif.js';
 import { formatText as formatTestText } from './policy/format/text.js';
-import { loadPolicy, PolicyError, POLICY_FILE } from './policy/parse.js';
+import { loadPolicy, POLICY_FILE } from './policy/parse.js';
 import { recordLines } from './sarif.js';
-import { GitError } from './util/git.js';
 
 export const ExitCode = {
   Ok: 0,
@@ -93,7 +93,7 @@ interface AlignOptions {
 }
 
 /** `align` was given the wrong kind of folder: exit code 2, like a usage error. */
-export class AlignInputError extends Error {
+export class AlignInputError extends PageslensError {
   constructor(message: string) {
     super(message);
     this.name = 'AlignInputError';
@@ -382,30 +382,14 @@ export async function run(argv: string[], io: Io = processIo): Promise<number> {
       // --help and --version exit through here with code 0; commander has already printed them
       return error.exitCode === 0 ? ExitCode.Ok : ExitCode.Usage;
     }
-    if (error instanceof SiteLoadError) {
-      const problems = error.problems.map((p) => `  ${p.file ? `${p.file}: ` : ''}${p.message}\n`);
-      io.err(`error: ${error.message}\n${problems.join('')}`);
-      return ExitCode.Usage;
-    }
-    if (error instanceof PolicyError) {
-      const problems = error.problems.map((p) => `  ${p}\n`);
-      io.err(`error: the policy can't be used\n${problems.join('')}`);
-      return ExitCode.Usage;
-    }
-    if (
-      error instanceof DiffInputError ||
-      error instanceof GitError ||
-      error instanceof AlignInputError ||
-      error instanceof UnknownRuleError
-    ) {
-      io.err(`error: ${error.message}
-`);
-      return ExitCode.Usage;
-    }
-    if (error instanceof ConfigError || error instanceof SettingsFileError) {
-      io.err(`error: ${error.message}\n`);
-      return ExitCode.Usage;
-    }
-    throw error;
+    io.err(error instanceof PageslensError ? error.report() : unexpectedError(error));
+    return ExitCode.Usage;
   }
+}
+
+/** A bug, or a file system error no command expects. Never exit code 1: that means findings. */
+function unexpectedError(error: unknown): string {
+  const { message, stack } = error instanceof Error ? error : new Error(String(error));
+  if (process.env.PAGESLENS_DEBUG) return `error: unexpected error: ${stack ?? message}\n`;
+  return `error: unexpected error: ${message}\n(set PAGESLENS_DEBUG=1 for the stack trace)\n`;
 }
