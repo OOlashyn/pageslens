@@ -61,9 +61,11 @@ export interface FieldMapping {
   lists: boolean;
 }
 
-export async function listFiles(source: FileSource): Promise<string[]> {
+/** The site's files, without the folders no layout keeps records in, or `skipped` in this one. */
+export async function listFiles(source: FileSource, skipped: string[] = []): Promise<string[]> {
+  const folders = [...SKIPPED_FOLDERS, ...skipped];
   return (await source.list())
-    .filter((file) => !SKIPPED_FOLDERS.some((folder) => file.startsWith(`${folder}/`)))
+    .filter((file) => !folders.some((folder) => file.startsWith(`${folder}/`)))
     .sort(compare);
 }
 

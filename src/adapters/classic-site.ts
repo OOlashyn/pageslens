@@ -18,6 +18,12 @@ import type { FileSource } from './files.js';
 // list per kind at the root (`webrole.yml`); the rest are `<name>.<kind>.yml` files in folders,
 // as in a code site. The same layout comes from `--modelVersion 1` and `2`.
 
+/**
+ * `<name>.deployment.yml` files hold a stage's values for `pac pages upload --deploymentProfile`.
+ * They're named like record files but aren't records.
+ */
+const DEPLOYMENT_PROFILES = 'deployment-profiles';
+
 /** The record's own id key, where the entity name isn't the kind. */
 const ID_KEYS: Record<string, string> = {
   tablepermission: 'adx_entitypermissionid',
@@ -81,7 +87,7 @@ export function isClassicWebsite(website: unknown): boolean {
 /** Reads a classic site folder: root lists (`webrole.yml`) plus record files in folders. */
 export async function readClassicSite(source: FileSource): Promise<Site> {
   const problems: Problem[] = [];
-  const files = await listFiles(source);
+  const files = await listFiles(source, [DEPLOYMENT_PROFILES]);
   const claimed = new Set<string>();
   const records = await readRecordFiles(source, files, CLASSIC_FIELDS, problems, claimed);
   records.push(...(await readRootLists(source, files, problems, claimed)));
