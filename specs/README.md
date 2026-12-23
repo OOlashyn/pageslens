@@ -24,6 +24,7 @@ Design notes for pageslens: why it works the way it does. User docs are the [REA
 | [0010: Deployment settings, `--settings`](0010-deployment-settings.md)  | shipped in 0.11.0                                      |
 | [0011: Parent chains in policies](0011-policy-parent-chains.md)         | shipped in 0.12.0                                      |
 | [0012: Documentation site](0012-docs-site.md)                           | deployed; output links ship in 0.13.0                  |
+| [0013: Deployment profiles, `--profile`](0013-deployment-profiles.md)   | draft 2, decided; the adapter's skip shipped in 1.0.1  |
 
 ## Writing a spec
 
