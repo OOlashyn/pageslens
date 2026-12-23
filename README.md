@@ -70,7 +70,7 @@ The pageslens action runs `lint` and `test`, uploads the results to code scannin
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0 # the merge base needs the history of both branches
-- uses: OOlashyn/pageslens@v1.0.0
+- uses: OOlashyn/pageslens@v1.0.1
   with:
     path: site
 ```
