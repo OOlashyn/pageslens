@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 import { DOMParser, type Element } from '@xmldom/xmldom';
 import { WEBSITE_KIND } from '../model/kinds.js';
 import { normalizeNewlines } from '../model/normalize.js';
-import type { Site, SiteRecord } from '../model/schema.js';
+import { NO_VALUE, type Site, type SiteRecord } from '../model/schema.js';
 import {
   buildSite,
   isMapping,
@@ -11,7 +11,7 @@ import {
   type FieldMapping,
   type Problem,
 } from './common.js';
-import type { FileSource } from './files.js';
+import { readAhead, type FileSource } from './files.js';
 
 // An unpacked solution in the XML format (`pac solution unpack`, or `src/` of a `pac solution
 // clone` project) keeps each site component in `powerpagecomponents/<guid>/powerpagecomponent.xml`:
@@ -80,13 +80,6 @@ const LANGUAGE_FIELDS: Record<string, string> = {
 /** Environment variable types: Secret keeps its value in Azure Key Vault. */
 const SECRET_TYPE = '100000005';
 
-/** Why a variable-backed setting has no value in a solution (`SiteSetting.noValue`). */
-export const NO_VALUE = {
-  missing: "the variable isn't in the solution",
-  secret: 'the variable is a secret',
-  empty: 'the variable has no value',
-} as const;
-
 interface Variable {
   value?: string;
   defaultValue?: string;
@@ -99,9 +92,13 @@ export function isSolution(files: readonly string[]): boolean {
 }
 
 /** Reads an unpacked solution with one site into a site model. */
-export async function readSolution(source: FileSource): Promise<Site> {
+export async function readSolution(folder: FileSource): Promise<Site> {
   const problems: Problem[] = [];
-  const files = await listFiles(source);
+  const files = await listFiles(folder);
+  const source = await readAhead(
+    folder,
+    files.filter((file) => COMPONENT_FILE.test(file) || VARIABLE_FILE.test(file)),
+  );
   const claimed = new Set<string>([SOLUTION_FILE]);
   const xml = (file: string) => readXml(source, file, problems);
 

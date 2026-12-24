@@ -30,6 +30,25 @@ export function folderSource(root: string): FileSource {
   };
 }
 
+/** Enough to keep the disk busy, and far below any limit on open files. */
+const READS_AT_ONCE = 32;
+
+/**
+ * The same source with `files` already read, several at a time. The adapters go through a site
+ * file by file, and waiting for the disk at each one took longer than all the work on them.
+ */
+export async function readAhead(source: FileSource, files: Iterable<string>): Promise<FileSource> {
+  const queue = [...new Set(files)];
+  const texts = new Map<string, string>();
+  const reader = async () => {
+    for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
+      texts.set(file, await source.read(file));
+    }
+  };
+  await Promise.all(Array.from({ length: READS_AT_ONCE }, reader));
+  return { ...source, read: async (file) => texts.get(file) ?? source.read(file) };
+}
+
 /**
  * The files under `prefix` (a folder from the repository root, '' for the root) in a commit's
  * tree, read as committed, so `core.autocrlf` doesn't matter.

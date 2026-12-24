@@ -1,4 +1,5 @@
-import type { Severity } from '../../lint/types.js';
+import { plural } from '../../util/text.js';
+import type { Severity } from '../../findings/severity.js';
 import {
   ACCESS_KINDS,
   kindLabel,
@@ -60,10 +61,6 @@ export function isAccess(finding: AlignFinding): boolean {
   if (finding.check === 'field-one-side' || finding.check.startsWith('variable-')) return false;
   if (ACCESS_KINDS.has(finding.kind)) return true;
   return finding.kind === 'sitesetting' && /^webapi\//i.test(finding.name);
-}
-
-export function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
 
 /** `2 errors, 1 warning. 475 records match.`, with ignored findings and unused ignores. */

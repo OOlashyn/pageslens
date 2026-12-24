@@ -1,11 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { NO_VALUE } from '../adapters/solution.js';
-import type { AlignConfig } from '../lint/config.js';
+import type { AlignConfig } from '../config/config.js';
+import { ignoreMatcher } from '../findings/ignore.js';
+import { countBySeverity, SEVERITIES, type Severity } from '../findings/severity.js';
 import { settingsValue, type DeploymentSettings } from '../model/deployment-settings.js';
-import { SEVERITIES, type Severity } from '../lint/types.js';
 import { compareText as compare } from '../model/normalize.js';
-import type { Site, SiteSetting } from '../model/schema.js';
+import { NO_VALUE, type Site, type SiteSetting } from '../model/schema.js';
 import { normalizeRecord, type AlignRecord } from './normalize.js';
 import {
   CHECK_INFO,
@@ -16,7 +16,6 @@ import {
   type AlignSide,
   type Check,
   type FieldDifference,
-  type UnusedAlignIgnore,
 } from './types.js';
 
 // Compares a download with a solution of the same site, record by record, matched by GUID
@@ -80,13 +79,13 @@ export async function alignSites(
     raw.push(...variableFindings(solution, left, settings));
   }
 
-  const ignore = ignoreMatcher(config.ignore);
+  const ignore = ignoreMatcher(config.ignore.map(({ checks: ids, records }) => ({ ids, records })));
   const findings: AlignFinding[] = [];
   let ignored = 0;
   for (const finding of raw) {
     const setting = config.checks[finding.check];
     if (setting === 'off') continue;
-    if (ignore.matches(finding)) {
+    if (ignore.matches(finding.check, { recordId: finding.recordId })) {
       ignored++;
       continue;
     }
@@ -103,20 +102,14 @@ export async function alignSites(
       compare(a.name, b.name) ||
       compare(a.recordId, b.recordId),
   );
-  const counts = Object.fromEntries(
-    SEVERITIES.map((severity) => [
-      severity,
-      findings.filter((f) => f.severity === severity).length,
-    ]),
-  ) as Record<Severity, number>;
   const ran = CHECKS.filter((check) => config.checks[check] !== 'off');
   return {
     ...sides,
     findings,
-    counts,
+    counts: countBySeverity(findings),
     matched,
     ignored,
-    unusedIgnores: ignore.unused(ran),
+    unusedIgnores: ignore.unused(ran).map(({ entry, value }) => ({ entry, value })),
   };
 }
 
@@ -331,34 +324,4 @@ function variableFindings(
       },
     ];
   });
-}
-
-function ignoreMatcher(entries: AlignConfig['ignore']) {
-  const compiled = entries.map((entry, index) => ({
-    entry: index + 1,
-    checks: entry.checks,
-    records: entry.records.map((id) => ({ id, used: false })),
-  }));
-  return {
-    matches(finding: Raw): boolean {
-      let matched = false;
-      for (const entry of compiled) {
-        if (entry.checks && !entry.checks.includes(finding.check)) continue;
-        for (const record of entry.records) {
-          if (record.id === finding.recordId) matched = record.used = true;
-        }
-      }
-      return matched;
-    },
-    /** GUIDs no finding matched, leaving out entries for checks that didn't run. */
-    unused(ran: readonly Check[]): UnusedAlignIgnore[] {
-      return compiled
-        .filter((entry) => !entry.checks || entry.checks.every((check) => ran.includes(check)))
-        .flatMap((entry) =>
-          entry.records
-            .filter((record) => !record.used)
-            .map((record) => ({ entry: entry.entry, value: record.id })),
-        );
-    },
-  };
 }

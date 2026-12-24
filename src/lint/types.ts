@@ -1,11 +1,8 @@
+import type { Severity } from '../findings/severity.js';
 import type { AccessGraph } from '../graph/access.js';
 import type { PageGraph } from '../graph/pages.js';
 import type { WebApiTable } from '../graph/webapi.js';
 import type { Site, SourceRef } from '../model/schema.js';
-
-export const SEVERITIES = ['error', 'warning', 'info'] as const;
-export type Severity = (typeof SEVERITIES)[number];
-export type RuleSetting = Severity | 'off';
 
 export interface RuleContext {
   site: Site;

@@ -3,22 +3,24 @@ import { resolve } from 'node:path';
 import { parse, YAMLParseError } from 'yaml';
 import { z } from 'zod';
 import { CHECKS } from '../align/types.js';
+import { PageslensError } from '../errors.js';
 import { toPosixPath } from '../model/normalize.js';
 import { findUp } from '../util/fs.js';
-import type { RuleSetting } from './types.js';
+import type { SeveritySetting } from '../findings/severity.js';
 
 export const CONFIG_FILE = 'pageslens.config.yaml';
 
-export interface LintConfig {
+/** `pageslens.config.yaml`: `lint`'s settings at the top level, and `align`'s section. */
+export interface Config {
   /** Absolute path of the file the config came from; absent when none was found. */
   path?: string;
-  rules: Record<string, RuleSetting>;
+  rules: Record<string, SeveritySetting>;
   ignore: IgnoreEntry[];
   /** `pageslens align`'s section. */
   align: AlignConfig;
 }
 
-export class ConfigError extends Error {
+export class ConfigError extends PageslensError {
   constructor(message: string) {
     super(message);
     this.name = 'ConfigError';
@@ -74,7 +76,7 @@ export async function loadConfig(
   startDir: string,
   knownRuleIds: readonly string[],
   explicitPath?: string,
-): Promise<LintConfig> {
+): Promise<Config> {
   const path = explicitPath ? resolve(explicitPath) : await findUp(resolve(startDir), CONFIG_FILE);
   if (!path) return { rules: {}, ignore: [], align: { checks: {}, ignore: [] } };
 

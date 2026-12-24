@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { isAbsolute, relative, resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { folderSource, treeSource } from '../adapters/files.js';
 import {
   findSiteRoot,
@@ -8,10 +8,12 @@ import {
   resolveSiteRoot,
   SiteLoadError,
 } from '../adapters/site-folder.js';
+import { PageslensError } from '../errors.js';
 import {
   applySettings,
   emptySettings,
   parseSettings,
+  unreadableSettings,
   type DeploymentSettings,
 } from '../model/deployment-settings.js';
 import type { Site } from '../model/schema.js';
@@ -22,6 +24,7 @@ import {
   fullRefName,
   listTree,
   mergeBase,
+  pathInRepository,
   repositoryRoot,
   resolveCommit,
 } from '../util/git.js';
@@ -34,7 +37,7 @@ import type { DiffSide } from './types.js';
 // disk for a folder, at the same path in the commit for a ref, and as empty where it's missing.
 
 /** The arguments can't be used: exit code 2, like a usage error. */
-export class DiffInputError extends Error {
+export class DiffInputError extends PageslensError {
   constructor(message: string) {
     super(message);
     this.name = 'DiffInputError';
@@ -86,8 +89,8 @@ export async function loadSides(
   const top = await repositoryRoot(cwd);
   if (!top) throw new DiffInputError(`${cwd} isn't in a git repository`);
   const sitePath = resolve(cwd, folder?.path ?? inputs.path ?? '.');
-  const repoPath = toPosixPath(relative(top, sitePath));
-  if (repoPath.startsWith('..') || isAbsolute(repoPath)) {
+  const repoPath = await pathInRepository(top, sitePath);
+  if (repoPath === undefined) {
     throw new DiffInputError(
       `${folder?.path ?? inputs.path} isn't inside the repository at ${top}`,
     );
@@ -102,7 +105,14 @@ export async function loadSides(
     const read = async (arg: Arg, commit: string | undefined) =>
       arg.kind === 'folder'
         ? loadFolder(arg.path, cwd)
-        : loadAtCommit({ ...arg, commit: commit ?? arg.commit }, repoPath, top, cwd, blobs);
+        : loadAtCommit(
+            { ...arg, commit: commit ?? arg.commit },
+            repoPath,
+            sitePath,
+            top,
+            cwd,
+            blobs,
+          );
     const settingsAt = async (arg: Arg, commit: string | undefined) => {
       if (inputs.settings === undefined) return undefined;
       if (arg.kind === 'folder') return settingsOnDisk(inputs.settings, cwd);
@@ -146,6 +156,7 @@ async function loadFolder(path: string, cwd: string): Promise<LoadedSide> {
 async function loadAtCommit(
   arg: Extract<Arg, { kind: 'ref' }>,
   repoPath: string,
+  sitePath: string,
   top: string,
   cwd: string,
   blobs: BlobReader,
@@ -155,7 +166,7 @@ async function loadAtCommit(
   const side: DiffSide = {
     ref: arg.ref,
     commit: arg.commit,
-    path: displayPath(resolve(top, repoPath), cwd),
+    path: displayPath(sitePath, cwd),
   };
   if (tree.length === 0) return { side };
 
@@ -166,7 +177,7 @@ async function loadAtCommit(
     throw new SiteLoadError(noSiteMessage(`${repoPath || '.'} in ${arg.ref}`, yaml));
   }
   const prefix = join(repoPath, found);
-  const root = resolve(top, prefix);
+  const root = resolve(sitePath, found);
   const label = `${prefix || '.'} at ${arg.ref}`;
   const site = await loadSite(treeSource(root, label, prefix, tree, blobs));
   return {
@@ -192,7 +203,7 @@ async function settingsOnDisk(file: string, cwd: string): Promise<DeploymentSett
     text = await readFile(path, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw error;
+    throw unreadableSettings(displayPath(path, cwd), error);
   }
   return parseSettings(text, displayPath(path, cwd));
 }
@@ -207,8 +218,8 @@ async function settingsAtCommit(
   blobs: BlobReader,
 ): Promise<DeploymentSettings | null> {
   const path = resolve(cwd, file);
-  const repoPath = toPosixPath(relative(top, path));
-  if (repoPath.startsWith('..') || isAbsolute(repoPath)) {
+  const repoPath = await pathInRepository(top, path);
+  if (repoPath === undefined) {
     throw new DiffInputError(`${file} isn't inside the repository at ${top}`);
   }
   const found = (await listTree(top, commit, repoPath)).find((f) => f.path === repoPath);

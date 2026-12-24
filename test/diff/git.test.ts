@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { formatText } from '../../src/diff/format/text.js';
 import type { DiffInputs } from '../../src/diff/inputs.js';
 import { plain } from '../../src/graph/describe.js';
-import { diffResult } from '../helpers.js';
+import { diffResult, tempDir } from '../helpers.js';
 
 // A throwaway repository with the grants pair committed under portal/, the classic pair under
 // classic/, the solution pair under solution/src/ and the deployment settings pair under stage/
@@ -45,7 +45,8 @@ function commit(name: string) {
 }
 
 beforeAll(async () => {
-  repo = await mkdtemp(join(tmpdir(), 'pageslens-git-'));
+  // git prints real paths; the temporary folder is a link on macOS and a short name on Windows CI
+  repo = await realpath(await mkdtemp(join(tmpdir(), 'pageslens-git-')));
   git('init', '-q', '-b', 'main');
   git('config', 'core.autocrlf', 'false');
   await writeFile(join(repo, 'README.md'), 'test\n');
@@ -74,11 +75,19 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (repo) await rm(repo, { recursive: true, force: true });
+  // Windows can't remove the folder while a git process started in it is still exiting
+  if (repo) await rm(repo, { recursive: true, force: true, maxRetries: 10 });
 });
 
 const diff = (inputs: Omit<DiffInputs, 'cwd'> & { cwd?: string }) =>
   diffResult({ cwd: repo, ...inputs });
+
+/** A link to `target` in a new temporary folder: a junction on Windows, a symlink elsewhere. */
+async function link(target: string): Promise<string> {
+  const path = join(await tempDir(), 'link');
+  await symlink(target, path, 'junction');
+  return path;
+}
 
 describe('diff at git refs', () => {
   it("finds a solution project's src/ at each ref", async () => {
@@ -228,6 +237,54 @@ describe('diff at git refs', () => {
   it('refuses a path outside the repository', async () => {
     await expect(diff({ base: 'main', head: 'feature', path: '..' })).rejects.toThrow(
       /isn't inside the repository/,
+    );
+  });
+
+  it.each([
+    ['two refs', { head: 'feature', path: 'portal' }],
+    ['a ref and a folder', { head: 'portal' }],
+    ['two refs and --settings', { head: 'feature', path: 'stage', settings: 'stage/prod.json' }],
+    ['a ref, a folder and --settings', { head: 'stage', settings: 'stage/prod.json' }],
+  ])('gives the same result from a linked folder: %s', async (_, inputs) => {
+    const real = await diff({ base: commits.base!, ...inputs });
+    expect(real.changes).not.toEqual([]);
+    expect(await diff({ base: commits.base!, ...inputs, cwd: await link(repo) })).toEqual(real);
+  });
+
+  it('reads a site and settings file that are only in the commits from a linked folder', async () => {
+    const cwd = await link(repo);
+    git('switch', '-q', '--detach', commits.empty!);
+    try {
+      const settings = 'stage/prod.json';
+      const refs = { base: commits.base!, head: 'feature', path: 'stage', settings, cwd };
+      const result = await diff(refs);
+      expect(result.summary).toEqual({ wider: 1, narrower: 1, neutral: 0 });
+      expect(result.head.path).toMatch(/^stage/);
+    } finally {
+      git('switch', '-q', 'feature');
+    }
+  });
+
+  it('works from a link straight to the site folder', async () => {
+    const cwd = await link(join(repo, 'portal'));
+    const result = await diff({ base: commits.base!, head: 'feature', cwd });
+    expect(result.summary.wider).toBe(8);
+    expect(result.head.path).toBe('.powerpages-site');
+  });
+
+  it('takes a folder argument that goes through a link', async () => {
+    const result = await diff({ base: commits.base!, head: join(await link(repo), 'portal') });
+    expect(result.summary.wider).toBe(8);
+    expect(result.base.path).toBe(result.head.path);
+  });
+
+  it('refuses a path outside the repository from a linked folder', async () => {
+    const cwd = await link(repo);
+    const refs = { base: commits.base!, head: 'feature', cwd };
+    await expect(diff({ ...refs, path: '..' })).rejects.toThrow(/isn't inside the repository/);
+    await expect(diff({ ...refs, path: '../none' })).rejects.toThrow(/isn't inside the repository/);
+    await expect(diff({ ...refs, path: 'stage', settings: '../prod.json' })).rejects.toThrow(
+      /^\.\.\/prod\.json isn't inside the repository/,
     );
   });
 

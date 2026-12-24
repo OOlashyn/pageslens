@@ -57,6 +57,8 @@ npx pageslens diff --help
 
 The help for `diff` and `align` shows typical calls, and each command's help ends with a link to its page here. After a mistake in the arguments, pageslens says what was wrong, suggests the closest command or option, and names the help to read.
 
+Whenever pageslens can't run, it exits with code `2`, never `1`, which means findings. If the error says it's unexpected, set the environment variable `PAGESLENS_DEBUG=1` and run the command again to see the stack trace, for a [bug report](https://github.com/OOlashyn/pageslens/issues).
+
 ## The site folder
 
 `path/to/site` is any of these:

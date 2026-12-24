@@ -93,6 +93,13 @@ const optionalInteger = z.union([z.literal('').transform(() => undefined), integ
 /** `source` on a site setting: its value comes from the environment variable `envvar_schema`. */
 const FROM_VARIABLE = 1;
 
+/** Why a variable-backed setting has no value in a solution (`SiteSetting.noValue`). */
+export const NO_VALUE = {
+  missing: "the variable isn't in the solution",
+  secret: 'the variable is a secret',
+  empty: 'the variable has no value',
+} as const;
+
 // A setting backed by an environment variable keeps a leftover `value` that Power Pages doesn't
 // use (specs/0007). A download has nothing of the variable, so its value is unknown. The solution
 // adapter reads the variable and hands over `envvar_value`, or `envvar_none` saying why there's

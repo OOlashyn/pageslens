@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { z } from 'zod';
-import { NO_VALUE } from '../adapters/solution.js';
+import { PageslensError } from '../errors.js';
 import { toPosixPath } from './normalize.js';
-import type { Site, SiteSetting } from './schema.js';
+import { NO_VALUE, type Site, type SiteSetting } from './schema.js';
 
 // A deployment settings file gives one stage the values of its environment variables, as
 // `pac solution create-settings` writes it and `pac solution import --settings-file` reads it
@@ -27,7 +27,7 @@ export interface DeploymentSettings {
 }
 
 /** The file can't be used: exit code 2, like a bad config. */
-export class SettingsFileError extends Error {
+export class SettingsFileError extends PageslensError {
   constructor(message: string) {
     super(message);
     this.name = 'SettingsFileError';
@@ -70,6 +70,13 @@ export function parseSettings(text: string, path: string): DeploymentSettings {
   return { path, variables };
 }
 
+/** The file is there but can't be read: a folder, or no permission. */
+export function unreadableSettings(path: string, error: unknown): SettingsFileError {
+  return new SettingsFileError(
+    `can't read the deployment settings file ${path}: ${(error as Error).message}`,
+  );
+}
+
 /** Reads `file`, relative to `cwd`. */
 export async function readSettingsFile(file: string, cwd: string): Promise<DeploymentSettings> {
   const absolute = resolve(cwd, file);
@@ -78,12 +85,10 @@ export async function readSettingsFile(file: string, cwd: string): Promise<Deplo
   try {
     text = await readFile(absolute, 'utf8');
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    throw new SettingsFileError(
-      code === 'ENOENT'
-        ? `there's no deployment settings file ${path}`
-        : `can't read the deployment settings file ${path}: ${(error as Error).message}`,
-    );
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new SettingsFileError(`there's no deployment settings file ${path}`);
+    }
+    throw unreadableSettings(path, error);
   }
   return parseSettings(text, path);
 }

@@ -1,4 +1,5 @@
 import type { Site } from '../../model/schema.js';
+import { plural } from '../../util/text.js';
 import type { LintResult } from '../engine.js';
 
 /**
@@ -56,8 +57,4 @@ export function formatText(
     lines.push('Run pageslens explain <rule> for why it matters and how to fix it.');
   }
   return `${lines.join('\n')}\n`;
-}
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
 }

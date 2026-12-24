@@ -1,7 +1,7 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
-import { describe, expect, it } from 'vite-plus/test';
-import { ExitCode } from '../src/cli.js';
+import { cp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { join, relative, resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vite-plus/test';
+import { ExitCode, run } from '../src/cli.js';
 import { RULES } from '../src/lint/rules/index.js';
 import pkg from '../package.json' with { type: 'json' };
 import { cli, tempDir } from './helpers.js';
@@ -13,6 +13,112 @@ describe('cli', () => {
 
   it('returns the usage exit code for an unknown command', async () => {
     expect((await cli('nope')).code).toBe(ExitCode.Usage);
+  });
+});
+
+describe('cli working folder', () => {
+  it('takes relative paths from the given folder, and shows paths relative to it', async () => {
+    const inFixtures = async (...argv: string[]) => {
+      let out = '';
+      const io = { out: (text: string) => (out += text), err: (text: string) => (out += text) };
+      return { code: await run(argv, io, resolve('test/fixtures')), out };
+    };
+    const linted = await inFixtures('lint', 'ecoflux');
+    expect(linted.code).toBe(ExitCode.Findings);
+    expect(linted.out).toMatch(/^EcoFlux \(ecoflux\/\.powerpages-site\)\n/);
+
+    const tested = await inFixtures('test', 'ecoflux', '--policy', 'policies/ecoflux.policy.yaml');
+    expect(tested.code).toBe(ExitCode.Ok);
+    expect(tested.out).toContain('policy policies/ecoflux.policy.yaml');
+
+    const diffed = await inFixtures('diff', 'ecoflux', 'ecoflux');
+    expect(diffed.out).toContain('No access changes in ecoflux/.powerpages-site');
+
+    const aligned = await inFixtures('align', 'ecoflux', 'solution-ecoflux');
+    expect(aligned.code, aligned.out).toBe(ExitCode.Ok);
+
+    const out = join(await tempDir(), 'docs');
+    const shown = relative(resolve('test/fixtures'), out).replaceAll('\\', '/');
+    expect((await inFixtures('docs', 'ecoflux', '--out', out)).out).toContain(`to ${shown}:`);
+  });
+});
+
+describe('cli without a current folder', () => {
+  it('exits 2 when a command needs it, and still runs those that do not', async () => {
+    const cwd = vi.spyOn(process, 'cwd').mockImplementation(() => {
+      throw new Error('ENOENT: uv_cwd');
+    });
+    try {
+      const io = { out: () => {}, err: () => {} };
+      expect(await run(['--version'], io)).toBe(ExitCode.Ok);
+      expect(await run(['explain'], io)).toBe(ExitCode.Ok);
+      expect(await run(['lint', '/site'], io)).toBe(ExitCode.Usage);
+    } finally {
+      cwd.mockRestore();
+    }
+  });
+});
+
+describe('cli empty options', () => {
+  const inFolder = async (cwd: string, ...argv: string[]) => {
+    let text = '';
+    const add = (part: string) => (text += part);
+    return { code: await run(argv, { out: add, err: add }, cwd), text };
+  };
+
+  it('finds the nearest config and policy, as when they are not given', async () => {
+    const cwd = await tempDir();
+    const site = resolve('test/fixtures/ecoflux');
+    await cp(site, join(cwd, 'site'), { recursive: true });
+    await cp('test/fixtures/policies/ecoflux.policy.yaml', join(cwd, 'pageslens.policy.yaml'));
+    await writeFile(join(cwd, 'pageslens.config.yaml'), 'rules: {}\n');
+    const solution = resolve('test/fixtures/solution-ecoflux');
+    for (const [args, option] of [
+      [['lint', 'site'], '--config'],
+      [['align', 'site', solution], '--config'],
+      [['test', 'site'], '--policy'],
+    ] as const) {
+      const empty = await inFolder(cwd, ...args, option, '');
+      expect(empty, args[0]).toEqual(await inFolder(cwd, ...args));
+      expect(empty.code, empty.text).not.toBe(ExitCode.Usage);
+    }
+  });
+
+  it('refuses an empty --out and writes nothing', async () => {
+    const cwd = await tempDir();
+    const result = await inFolder(cwd, 'docs', resolve('test/fixtures/ecoflux'), '--out', '');
+    expect(result).toEqual({ code: ExitCode.Usage, text: 'error: --out needs a folder\n' });
+    expect(await readdir(cwd)).toEqual([]);
+  });
+});
+
+describe('cli unexpected errors', () => {
+  const failing = async () => {
+    let err = '';
+    const io = {
+      out: () => {
+        throw new Error('boom');
+      },
+      err: (text: string) => (err += text),
+    };
+    return { code: await run(['explain'], io), err };
+  };
+
+  it('exits 2, never 1, and says how to get the stack trace', async () => {
+    vi.stubEnv('PAGESLENS_DEBUG', '');
+    expect(await failing()).toEqual({
+      code: ExitCode.Usage,
+      err: 'error: unexpected error: boom\n(set PAGESLENS_DEBUG=1 for the stack trace)\n',
+    });
+    vi.unstubAllEnvs();
+  });
+
+  it('prints the stack trace with PAGESLENS_DEBUG', async () => {
+    vi.stubEnv('PAGESLENS_DEBUG', '1');
+    const { code, err } = await failing();
+    expect(code).toBe(ExitCode.Usage);
+    expect(err).toMatch(/^error: unexpected error: Error: boom\n +at /);
+    vi.unstubAllEnvs();
   });
 });
 
@@ -75,6 +181,14 @@ describe('cli docs', () => {
     expect(result.code).toBe(ExitCode.Ok);
     expect(result.out).toMatch(/^Wrote 3 pages to .*: index\.md, access-matrix\.md, webapi\.md\n$/);
     expect(await readFile(join(out, 'index.md'), 'utf8')).toMatch(/^# EcoFlux\n/);
+  });
+
+  it('exits 2 when the pages can not be written', async () => {
+    const file = join(await tempDir(), 'docs');
+    await writeFile(file, '');
+    const result = await cli('docs', 'test/fixtures/ecoflux', '--out', file);
+    expect(result.code).toBe(ExitCode.Usage);
+    expect(result.err.startsWith(`error: can't write the docs to ${file}: EEXIST`)).toBe(true);
   });
 
   it('requires --out', async () => {

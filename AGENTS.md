@@ -21,7 +21,7 @@ pageslens reads two download layouts and unpacked solutions into the same model 
 - Unpacked solutions (XML format: `Other/Solution.xml`, or a `pac solution clone` project's `src/`) keep each component in `powerpagecomponents/<guid>/powerpagecomponent.xml`, with its fields as JSON in `content`. Read by `src/adapters/solution.ts` (spec 0007). It maps `powerpagecomponenttype` to the downloads' kinds (`KINDS`), moves inline text to the side file names (`TEXT_FIELDS`), turns JSON scalars into strings as the YAML gives them, and reads one site only. `test/adapters/solution.test.ts` checks each real solution against its download; keep it passing when either adapter changes.
 - A site setting with `source: 1` takes its value from the environment variable `envvar_schema`. A solution has the variable; a download has only the setting's leftover `value`, so the model marks the value `unknown`. Code that reads a setting's value has to handle `unknown` (and `WebApiTable.unknown`): rules skip it, `test` fails, `diff` counts it as wider.
 - `--settings <file>` (spec 0010) reads a stage's deployment settings file (`src/model/deployment-settings.ts`) and `applySettings` puts its values in the model after the adapter, so rules and statements need nothing of their own. Messages about a setting's value go through `settingValue` and `unknownValue` in `src/graph/describe.ts`, which name the file.
-- Adapters read through a file source (`src/adapters/files.ts`): a folder on disk, or a folder in a git commit for `diff`. Don't read the file system directly in an adapter.
+- Adapters read through a file source (`src/adapters/files.ts`): a folder on disk, or a folder in a git commit for `diff`. Don't read the file system directly in an adapter, and pass files an adapter goes through one by one to `readAhead` first.
 - Code shared by the adapters is in `src/adapters/common.ts`. The classic adapter strips `adx_` generically; a new kind whose id key isn't `adx_<kind>id` goes in `ID_KEYS`, and a new relationship list in `RELATIONSHIP_KEYS`.
 - Record GUIDs are the identity; file names come from record names and aren't stable.
 - A child (Parent scope) table permission with no web role takes its parent's roles, as the design studio creates it.
@@ -52,9 +52,9 @@ A rule touches all of these. The tests check that every rule has a page listed i
 
 ## Changing diff
 
-`pageslens diff` compares two sides' facts: grants, the Web API, web roles and a closed list of settings (`DIFF_SETTINGS` in `compare.ts`). The change kinds and their classification are closed too, and "wider" is conservative: anything not shown narrower or neutral is wider. A new kind, a new setting or a change in classification touches:
+`pageslens diff` compares two sides' facts: grants, the Web API, web roles and a closed list of settings (`DIFF_SETTINGS` in `settings.ts`). The change kinds and their classification are closed too, and "wider" is conservative: anything not shown narrower or neutral is wider. A new kind, a new setting or a change in classification touches:
 
-- `src/diff/types.ts` (`CHANGE_KINDS`), `facts.ts` (what a site is reduced to) and `compare.ts` (matching, classification, wording, order)
+- `src/diff/types.ts` (`CHANGE_KINDS`), `facts.ts` (what a site is reduced to) and the part that compares it: `roles.ts`, `grants.ts`, `webapi.ts`, `settings.ts` or `pages.ts` (matching, classification, wording). `compare.ts` puts the parts together, and `changes.ts` has the sort order
 - `src/diff/format/` when the output changes; the JSON `version` only when a field is removed or changes meaning
 - `docs/diff.md`, the user reference: the classification tables and the kinds list
 - a case in a `test/fixtures/diff/<case>/{base,head}` pair whose file starts with a `#` comment naming the class and kind, the list in `test/fixtures/README.md`, and `test/diff/diff.test.ts` (`vp test -u` for the snapshots). Ref reading and `--merge-base` are tested on a temporary repository in `test/diff/git.test.ts`.
@@ -87,6 +87,9 @@ Grant sentences are shared with `test` in `src/graph/describe.ts`, so both say t
 
 - Docs output and findings are deterministic: sorted, no timestamps, so regenerated docs give quiet diffs.
 - Messages and docs are plain English in short sentences.
+- Each command is a file in `src/commands/`, listed in `src/cli.ts`. Paths are relative to the context's `cwd`: don't call `process.cwd()` or resolve against it.
+- What `lint` and `align` share (severities, `ignore` entries) is in `src/findings/`, and `pageslens.config.yaml` is read in `src/config/`.
+- An error the user can fix extends `PageslensError` (`src/errors.ts`). `run` in `src/cli.ts` turns it, and any unexpected error, into exit code 2; exit code 1 only ever means findings.
 - `specs/` holds the design notes: [specs/ROADMAP.md](specs/ROADMAP.md) (status and what's next, read it first), one spec per feature (`specs/NNNN-<feature>.md`), research, release notes and archived plans. A new feature starts as a spec with open questions for the maintainer; when it ships, add an "As built" section and update the roadmap in the same PR. Specs are public: no local paths, environment names or credentials.
 
 ## Git

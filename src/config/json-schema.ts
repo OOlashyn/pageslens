@@ -1,15 +1,22 @@
 import { CHECK_INFO, CHECKS } from '../align/types.js';
-import type { Rule } from './types.js';
+import type { Severity } from '../findings/severity.js';
 
 export const CONFIG_SCHEMA_URL =
   'https://raw.githubusercontent.com/OOlashyn/pageslens/main/pageslens.config.schema.json';
+
+/** What the schema says about a lint rule. */
+interface RuleInfo {
+  id: string;
+  defaultSeverity: Severity;
+  description: string;
+}
 
 /**
  * JSON Schema for `pageslens.config.yaml`, for editor completion and validation. Built from the
  * rules so it lists every rule id with its description and default; `loadConfig` stays the
  * source of truth for what's accepted.
  */
-export function configJsonSchema(rules: readonly Rule[]): object {
+export function configJsonSchema(rules: readonly RuleInfo[]): object {
   const severity = { enum: ['off', 'info', 'warning', 'error'] };
   const ruleIds = rules.map((rule) => rule.id);
   const nonEmptyList = (description: string, items: object = { type: 'string', minLength: 1 }) => ({
