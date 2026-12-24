@@ -25,4 +25,4 @@ pageslens follows [semantic versioning](https://semver.org) from 1.0.0. A minor 
 
 ## Pin the version in CI
 
-`npx pageslens` runs the latest release, so a new rule can turn a passing job into a failing one the day it ships. To choose when that happens, pin an exact version: `npx pageslens@1.0.1`, or `OOlashyn/pageslens@v1.0.1` for the action, which runs the same version from npm. Read the release notes before you move the pin.
+`npx pageslens` runs the latest release, so a new rule can turn a passing job into a failing one the day it ships. To choose when that happens, pin an exact version: `npx pageslens@1.0.2`, or `OOlashyn/pageslens@v1.0.2` for the action, which runs the same version from npm. Read the release notes before you move the pin.
