@@ -2,7 +2,7 @@
 
 Where pageslens stands and what comes next. Keep this file short and current: update it in the same change that finishes or starts a piece of work. History lives in the feature specs and in [archive/m1-plan.md](archive/m1-plan.md).
 
-## Status (2026-12-22)
+## Status (2026-12-24)
 
 |                     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,12 +11,12 @@ Where pageslens stands and what comes next. Keep this file short and current: up
 
 ## Next
 
-1. **Verification in a Dataverse environment**, whenever one is at hand: the open questions below. Question 1 decides an error-level rule, and question 3 the README's status note.
+1. **1.0.2**: a patch with exit code `2` for every failure, `diff` from a linked folder, and faster reading. The release notes are in [releases/1.0.2.md](releases/1.0.2.md). The maintainer releases it.
+2. **Verification in a Dataverse environment**, whenever one is at hand: the open questions below. Question 1 decides an error-level rule, and question 3 the README's status note.
 
 ## Verification still owed
 
 - The Azure Pipelines steps in [docs/azure-devops.md](../docs/azure-devops.md) in a test organization: the merge base after checkout, the pull request comment, and Advanced Security ([research/azure-devops.md](research/azure-devops.md), "To verify").
-- Run `diff` on macOS.
 - The action on GitHub: the `settings` input, a comment near the size cap, a fork pull request (needs a second account), a token without `pull-requests: write`, and a comment with both the alignment and the access changes.
 - Downloads and solutions from `pac` 2.9.x, the version the ALM white paper pins, through the adapter tests; record each real fixture pair's `pac` version.
 - `pac solution add-solution-component --componentType powerpagecomponent` for a site component, as the white paper says (`align --fix` needs it).
