@@ -32,6 +32,7 @@ Where pageslens stands and what comes next. Keep this file short and current: up
 
 ## Candidates
 
+- Deployment profiles (`--profile`, spec [0013](0013-deployment-profiles.md), draft 2, every question decided): apply a `pac pages upload` profile before `lint`, `test` and `diff`. Its first step, the classic adapter skipping `deployment-profiles/`, shipped in 1.0.1. The rest is ready to build; an upload with a profile is still owed, to check what `pac` does.
 - JUnit output for `test`, if CI users ask. It's what Azure DevOps shows in a pipeline's Tests tab.
 
 ## Later
