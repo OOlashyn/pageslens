@@ -26,7 +26,7 @@ interface TestOptions {
   policy?: string;
 }
 
-export function addTestCommand(program: Command, { io, cwd, setExitCode }: CommandContext): void {
+export function addTestCommand(program: Command, context: CommandContext): void {
   const command = program
     .command('test')
     .description(`Check the site against your requirements in ${POLICY_FILE}`)
@@ -35,6 +35,7 @@ export function addTestCommand(program: Command, { io, cwd, setExitCode }: Comma
     .option('--policy <file>', `path to ${POLICY_FILE} (default: nearest one found)`)
     .option(...SETTINGS_OPTION)
     .action(async (path: string, options: TestOptions) => {
+      const { io, cwd, setExitCode } = context;
       const folder = resolve(cwd, path);
       const policy = await loadPolicy(folder, optionalPath(cwd, options.policy));
       const site = await withSettings(await loadSiteFolder(folder), options.settings, cwd);

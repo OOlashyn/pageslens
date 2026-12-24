@@ -21,7 +21,7 @@ interface DiffOptions {
   failOn?: 'wider' | 'any';
 }
 
-export function addDiffCommand(program: Command, { io, cwd, setExitCode }: CommandContext): void {
+export function addDiffCommand(program: Command, context: CommandContext): void {
   const command = program
     .command('diff')
     .description('Show what a change does to access: grants, Web API, web roles and key settings')
@@ -49,6 +49,7 @@ export function addDiffCommand(program: Command, { io, cwd, setExitCode }: Comma
       ).choices(['wider', 'any']),
     )
     .action(async (base: string, head: string, options: DiffOptions) => {
+      const { io, cwd, setExitCode } = context;
       const sides = await loadSides({
         base,
         head,

@@ -28,7 +28,7 @@ interface LintOptions {
   config?: string;
 }
 
-export function addLintCommand(program: Command, { io, cwd, setExitCode }: CommandContext): void {
+export function addLintCommand(program: Command, context: CommandContext): void {
   const command = program
     .command('lint')
     .description('Run the built-in rules against a downloaded site')
@@ -37,6 +37,7 @@ export function addLintCommand(program: Command, { io, cwd, setExitCode }: Comma
     .option(...CONFIG_OPTION)
     .option(...SETTINGS_OPTION)
     .action(async (path: string, options: LintOptions) => {
+      const { io, cwd, setExitCode } = context;
       const folder = resolve(cwd, path);
       const config = await loadConfig(
         folder,

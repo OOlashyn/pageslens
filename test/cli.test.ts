@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { cp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { ExitCode, run } from '../src/cli.js';
@@ -40,6 +40,55 @@ describe('cli working folder', () => {
     const out = join(await tempDir(), 'docs');
     const shown = relative(resolve('test/fixtures'), out).replaceAll('\\', '/');
     expect((await inFixtures('docs', 'ecoflux', '--out', out)).out).toContain(`to ${shown}:`);
+  });
+});
+
+describe('cli without a current folder', () => {
+  it('exits 2 when a command needs it, and still runs those that do not', async () => {
+    const cwd = vi.spyOn(process, 'cwd').mockImplementation(() => {
+      throw new Error('ENOENT: uv_cwd');
+    });
+    try {
+      const io = { out: () => {}, err: () => {} };
+      expect(await run(['--version'], io)).toBe(ExitCode.Ok);
+      expect(await run(['explain'], io)).toBe(ExitCode.Ok);
+      expect(await run(['lint', '/site'], io)).toBe(ExitCode.Usage);
+    } finally {
+      cwd.mockRestore();
+    }
+  });
+});
+
+describe('cli empty options', () => {
+  const inFolder = async (cwd: string, ...argv: string[]) => {
+    let text = '';
+    const add = (part: string) => (text += part);
+    return { code: await run(argv, { out: add, err: add }, cwd), text };
+  };
+
+  it('finds the nearest config and policy, as when they are not given', async () => {
+    const cwd = await tempDir();
+    const site = resolve('test/fixtures/ecoflux');
+    await cp(site, join(cwd, 'site'), { recursive: true });
+    await cp('test/fixtures/policies/ecoflux.policy.yaml', join(cwd, 'pageslens.policy.yaml'));
+    await writeFile(join(cwd, 'pageslens.config.yaml'), 'rules: {}\n');
+    const solution = resolve('test/fixtures/solution-ecoflux');
+    for (const [args, option] of [
+      [['lint', 'site'], '--config'],
+      [['align', 'site', solution], '--config'],
+      [['test', 'site'], '--policy'],
+    ] as const) {
+      const empty = await inFolder(cwd, ...args, option, '');
+      expect(empty, args[0]).toEqual(await inFolder(cwd, ...args));
+      expect(empty.code, empty.text).not.toBe(ExitCode.Usage);
+    }
+  });
+
+  it('refuses an empty --out and writes nothing', async () => {
+    const cwd = await tempDir();
+    const result = await inFolder(cwd, 'docs', resolve('test/fixtures/ecoflux'), '--out', '');
+    expect(result).toEqual({ code: ExitCode.Usage, text: 'error: --out needs a folder\n' });
+    expect(await readdir(cwd)).toEqual([]);
   });
 });
 

@@ -55,7 +55,7 @@ function alignSide(site: Site, cwd: string): AlignSide {
   };
 }
 
-export function addAlignCommand(program: Command, { io, cwd, setExitCode }: CommandContext): void {
+export function addAlignCommand(program: Command, context: CommandContext): void {
   const command = program
     .command('align')
     .description('Check that a download and the solution describe the same site')
@@ -68,6 +68,7 @@ export function addAlignCommand(program: Command, { io, cwd, setExitCode }: Comm
     .option(...CONFIG_OPTION)
     .option(...SETTINGS_OPTION)
     .action(async (sitePath: string, solutionPath: string, options: AlignOptions) => {
+      const { io, cwd, setExitCode } = context;
       const config = await loadConfig(
         resolve(cwd, sitePath),
         RULES.map((rule) => rule.id),

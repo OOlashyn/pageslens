@@ -21,8 +21,11 @@ export interface Io {
 
 export interface CommandContext {
   io: Io;
-  /** The folder relative paths start from, and paths in the output are relative to. */
-  cwd: string;
+  /**
+   * The folder relative paths start from, and paths in the output are relative to.
+   * Read it in the command's action: it fails when the current folder no longer exists.
+   */
+  readonly cwd: string;
   setExitCode: (code: number) => void;
 }
 
@@ -48,9 +51,9 @@ export function shownPath(cwd: string, path: string): string {
   return toPosixPath(relative(cwd, path)) || '.';
 }
 
-/** An option's file as an absolute path, when it's given. */
+/** An option's file as an absolute path. An empty one, e.g. from an unset variable, isn't given. */
 export function optionalPath(cwd: string, file: string | undefined): string | undefined {
-  return file === undefined ? undefined : resolve(cwd, file);
+  return file ? resolve(cwd, file) : undefined;
 }
 
 /** The site with a deployment settings file's values (specs/0010), when one is given. */

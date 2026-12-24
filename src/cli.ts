@@ -43,15 +43,18 @@ export function buildProgram(context: CommandContext): Command {
   return program;
 }
 
-/** Runs the command line in `cwd` and returns the exit code. */
-export async function run(
-  argv: string[],
-  io: Io = processIo,
-  cwd: string = process.cwd(),
-): Promise<number> {
+/** Runs the command line in `cwd` (default: the current folder) and returns the exit code. */
+export async function run(argv: string[], io: Io = processIo, cwd?: string): Promise<number> {
   let exitCode: number = ExitCode.Ok;
   try {
-    const program = buildProgram({ io, cwd, setExitCode: (code) => (exitCode = code) });
+    const program = buildProgram({
+      io,
+      // Only when a command asks: `--version` and `explain` work without a current folder
+      get cwd() {
+        return cwd ?? process.cwd();
+      },
+      setExitCode: (code) => (exitCode = code),
+    });
     await program.parseAsync(argv, { from: 'user' });
     return exitCode;
   } catch (error) {
